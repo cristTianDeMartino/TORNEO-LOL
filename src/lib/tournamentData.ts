@@ -1,4 +1,4 @@
-import type { Match, Team, Tournament } from "@prisma/client";
+import type { Match, Player, Team, Tournament } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { calculateStandings } from "@/lib/standings";
 import type {
@@ -7,6 +7,7 @@ import type {
   MatchDTO,
   MatchStage,
   MatchStatus,
+  PlayerDTO,
   TeamDTO,
   TournamentDTO,
   TournamentStandingsResponse,
@@ -66,8 +67,23 @@ export function slugifyTournamentName(value: string): string {
   return normalized || "torneo";
 }
 
-export function serializeTeam(team: Team): TeamDTO {
+export function serializePlayer(player: Player): PlayerDTO {
   return {
+    id: player.id,
+    teamId: player.teamId,
+    nickname: player.nickname,
+    riotTag: player.riotTag,
+    role: player.role ?? null,
+    sortOrder: player.sortOrder,
+  };
+}
+
+export type TeamWithPlayers = Team & {
+  players?: Player[];
+};
+
+export function serializeTeam(team: TeamWithPlayers): TeamDTO {
+  const dto: TeamDTO = {
     id: team.id,
     tournamentId: team.tournamentId,
     name: team.name,
@@ -75,6 +91,12 @@ export function serializeTeam(team: Team): TeamDTO {
     logoUrl: team.logoUrl ?? null,
     hadBye: team.hadBye,
   };
+
+  if ("players" in team && Array.isArray(team.players)) {
+    dto.players = team.players.map(serializePlayer);
+  }
+
+  return dto;
 }
 
 export type MatchWithRelations = Match & {
@@ -175,6 +197,11 @@ export async function getTournamentDashboardBySlug(
     include: {
       teams: {
         orderBy: { name: "asc" },
+        include: {
+          players: {
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          },
+        },
       },
       matches: {
         include: {
@@ -264,6 +291,7 @@ export async function getTournamentDashboardBySlug(
 
   return {
     tournament: serializeTournament(tournament),
+    teams: tournament.teams.map(serializeTeam),
     standings,
     swissMatches,
     playoffMatches,

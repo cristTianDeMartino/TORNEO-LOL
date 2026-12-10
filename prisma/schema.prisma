@@ -37,11 +37,25 @@ model Team {
   logoUrl      String?
   hadBye       Boolean     @default(false)
   avatar       TeamAvatar?
+  players      Player[]
   matchesAsA   Match[]     @relation("TeamA")
   matchesAsB   Match[]     @relation("TeamB")
   wins         Match[]     @relation("Winner")
 
   @@index([tournamentId])
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  nickname  String   // Nombre de invocador (sin #)
+  riotTag   String   // Tag de Riot ID (sin #, se muestra como nickname#riotTag)
+  role      String?  // Opcional: TOP | JUNGLE | MID | ADC | SUPPORT | SUB
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([teamId])
 }
 
 model TeamAvatar {

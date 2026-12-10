@@ -11,14 +11,18 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Save,
   Trash2,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
 import TeamAvatar from "@/components/TeamAvatar";
 import type {
   ApiErrorResponse,
+  PlayerInput,
   TeamDTO,
+  TeamPlayersResponse,
   TeamResponse,
 } from "@/types/tournament";
 
@@ -65,6 +69,10 @@ export default function TeamsManager({
   );
   const [removingAvatarId, setRemovingAvatarId] = useState<string | null>(null);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const [rosterOpenTeamId, setRosterOpenTeamId] = useState<string | null>(null);
+  const [rosterDraft, setRosterDraft] = useState<string>("");
+  const [savingRosterId, setSavingRosterId] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -342,6 +350,95 @@ export default function TeamsManager({
     }
   }
 
+  function toggleRosterEditor(team: TeamDTO) {
+    setError(null);
+    setFeedback(null);
+    if (rosterOpenTeamId === team.id) {
+      setRosterOpenTeamId(null);
+      setRosterDraft("");
+      return;
+    }
+    const existingLines = (team.players ?? []).map((p) => {
+      const riotId = p.riotTag ? `${p.nickname}#${p.riotTag}` : p.nickname;
+      return p.role ? `${p.role}: ${riotId}` : riotId;
+    });
+    setRosterOpenTeamId(team.id);
+    setRosterDraft(existingLines.join("\n"));
+  }
+
+  async function handleSaveRoster(team: TeamDTO) {
+    setError(null);
+    setFeedback(null);
+
+    const lines = rosterDraft
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    const parsedPlayers: PlayerInput[] = lines.map((line) => {
+      let role: string | null = null;
+      let rest = line;
+      const roleMatch = line.match(
+        /^(CAP|TOP|JGL|JUNGLE|MID|ADC|BOT|SUP|SUPPORT|SUB)\s*[:\-]\s*(.+)$/i
+      );
+      if (roleMatch) {
+        role = roleMatch[1].toUpperCase();
+        rest = roleMatch[2].trim();
+      }
+      const hashIdx = rest.lastIndexOf("#");
+      if (hashIdx > 0) {
+        return {
+          nickname: rest.slice(0, hashIdx).trim(),
+          riotTag: rest.slice(hashIdx + 1).replace(/^#+/, "").trim(),
+          role,
+        };
+      }
+      return {
+        nickname: rest,
+        riotTag: "",
+        role,
+      };
+    });
+
+    setSavingRosterId(team.id);
+    try {
+      const response = await fetch(`/api/teams/${team.id}/players`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ players: parsedPlayers }),
+      });
+
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const data = (await response.json()) as
+        | TeamPlayersResponse
+        | ApiErrorResponse;
+
+      if (!response.ok || !("players" in data)) {
+        setError(
+          "error" in data && data.error
+            ? data.error
+            : "No se pudo guardar la alineación."
+        );
+        return;
+      }
+
+      setRosterOpenTeamId(null);
+      setRosterDraft("");
+      setFeedback(
+        `Alineación de "${team.name}" guardada (${data.players.length} jugadores).`
+      );
+      await onTeamsChanged();
+    } catch {
+      setError("Error de conexión al guardar la alineación.");
+    } finally {
+      setSavingRosterId(null);
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-slate-800/90 bg-slate-950/85 p-5 shadow-xl shadow-black/40">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -356,7 +453,7 @@ export default function TeamsManager({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-slate-100">
-                {photoOnlyMode ? "Fotos de Equipos" : "Equipos Inscritos"}
+                {photoOnlyMode ? "Equipos, Fotos y Rosters" : "Equipos Inscritos"}
               </h2>
               <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
                 {teams.length}
@@ -502,7 +599,10 @@ export default function TeamsManager({
             const isUploadingThis = uploadingAvatarId === team.id;
             const isRemovingAvatarThis = removingAvatarId === team.id;
             const isAvatarBusy = isUploadingThis || isRemovingAvatarThis;
-            const isRowBusy = isDeletingThis || isAvatarBusy;
+            const isSavingRosterThis = savingRosterId === team.id;
+            const isRosterOpen = rosterOpenTeamId === team.id;
+            const isRowBusy = isDeletingThis || isAvatarBusy || isSavingRosterThis;
+            const playersCount = team.players?.length ?? 0;
 
             return (
               <li
@@ -616,9 +716,29 @@ export default function TeamsManager({
                           {team.tag}
                         </span>
                       )}
+                      {playersCount > 0 && (
+                        <span className="shrink-0 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                          {playersCount} jug.
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleRosterEditor(team)}
+                        disabled={isRowBusy}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition disabled:opacity-50 ${
+                          isRosterOpen
+                            ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
+                            : "border-transparent text-slate-400 hover:border-sky-500/35 hover:bg-sky-500/10 hover:text-sky-300"
+                        }`}
+                        title={`Editar jugadores de ${team.name}`}
+                        aria-label={`Editar jugadores de ${team.name}`}
+                      >
+                        <UserRound className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Roster</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => triggerFilePicker(team.id)}
@@ -693,6 +813,55 @@ export default function TeamsManager({
                         </>
                       )}
                     </div>
+
+                    {isRosterOpen && (
+                      <div className="mt-2 w-full rounded-xl border border-sky-500/30 bg-slate-950/90 p-3">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                            Jugadores de {team.name} (uno por línea: Nickname#TAG)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleRosterEditor(team)}
+                            className="rounded p-0.5 text-slate-400 hover:text-slate-200"
+                            aria-label="Cerrar editor de roster"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={5}
+                          value={rosterDraft}
+                          onChange={(e) => setRosterDraft(e.target.value)}
+                          disabled={isSavingRosterThis}
+                          placeholder={"TOP: Faker#KR1\nJGL: Oner#KR1\nMID: Chovy#KR1\nADC: Gumayusi#KR1\nSUP: Keria#KR1"}
+                          className="w-full rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-2 font-mono text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20"
+                        />
+                        <div className="mt-2 flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleRosterEditor(team)}
+                            disabled={isSavingRosterThis}
+                            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveRoster(team)}
+                            disabled={isSavingRosterThis}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                          >
+                            {isSavingRosterThis ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Save className="h-3.5 w-3.5" />
+                            )}
+                            Guardar roster
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </li>

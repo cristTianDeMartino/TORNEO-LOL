@@ -56,6 +56,11 @@ export async function GET(_request: Request, context: RouteContext) {
       include: {
         teams: {
           orderBy: { name: "asc" },
+          include: {
+            players: {
+              orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+            },
+          },
         },
       },
     });

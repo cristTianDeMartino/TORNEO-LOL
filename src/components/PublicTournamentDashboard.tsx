@@ -22,8 +22,9 @@ import type {
 import StandingsTable from "./StandingsTable";
 import SwissRoundsView from "./SwissRoundsView";
 import PlayoffsBracket from "./PlayoffsBracket";
+import TeamsRosterView from "./TeamsRosterView";
 
-type DashboardTab = "standings" | "swiss" | "playoffs";
+type DashboardTab = "standings" | "swiss" | "playoffs" | "teams";
 
 interface PublicTournamentDashboardProps {
   initialData: TournamentStandingsResponse;
@@ -67,7 +68,8 @@ export default function PublicTournamentDashboard({
   );
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const { tournament, standings, swissMatches, playoffMatches, seeds } = data;
+  const { tournament, teams, standings, swissMatches, playoffMatches, seeds } =
+    data;
   const statusInfo = STATUS_META[tournament.status];
 
   // Determinar campeón cuando el torneo ha finalizado
@@ -382,6 +384,22 @@ export default function PublicTournamentDashboard({
               </span>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("teams")}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none sm:text-sm ${
+              activeTab === "teams"
+                ? "border border-amber-500/45 bg-amber-500/15 text-amber-200 shadow-sm shadow-amber-500/15"
+                : "border border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Equipos</span>
+            <span className="rounded-full bg-slate-900/90 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+              {teams.length}
+            </span>
+          </button>
         </nav>
 
         {/* Panel activo */}
@@ -404,6 +422,10 @@ export default function PublicTournamentDashboard({
               standings={standings}
               seeds={seeds}
             />
+          )}
+
+          {activeTab === "teams" && (
+            <TeamsRosterView teams={teams} standings={standings} />
           )}
         </div>
       </main>

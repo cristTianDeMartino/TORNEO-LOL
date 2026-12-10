@@ -41,6 +41,15 @@ export interface AdminSessionPayload {
   role: "ADMIN";
 }
 
+export interface PlayerDTO {
+  id: string;
+  teamId: string;
+  nickname: string;
+  riotTag: string;
+  role: string | null;
+  sortOrder: number;
+}
+
 export interface TeamDTO {
   id: string;
   tournamentId: string;
@@ -48,6 +57,7 @@ export interface TeamDTO {
   tag: string | null;
   logoUrl: string | null;
   hadBye: boolean;
+  players?: PlayerDTO[];
 }
 
 export interface MatchDTO {
@@ -245,6 +255,21 @@ export interface TeamResponse {
   team: TeamDTO;
 }
 
+export interface PlayerInput {
+  nickname: string;
+  riotTag: string;
+  role?: string | null;
+}
+
+export interface UpdateTeamPlayersRequest {
+  players: PlayerInput[];
+}
+
+export interface TeamPlayersResponse {
+  teamId: string;
+  players: PlayerDTO[];
+}
+
 // --- Rounds & Playoffs Generation ---
 
 export interface GenerateRoundResponse {
@@ -282,6 +307,7 @@ export interface UpdateMatchResponse {
 
 export interface TournamentStandingsResponse {
   tournament: TournamentDTO;
+  teams: TeamDTO[];
   standings: StandingRow[];
   swissMatches: MatchDTO[];
   playoffMatches: MatchDTO[];
