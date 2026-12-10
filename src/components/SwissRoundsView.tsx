@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Hourglass,
@@ -11,7 +12,10 @@ import {
   Trophy,
 } from "lucide-react";
 import type { MatchDTO, TournamentDTO } from "@/types/tournament";
-import { formatMatchTime } from "@/lib/schedule";
+import {
+  formatMatchSchedule,
+  getSwissRoundDay,
+} from "@/lib/schedule";
 import TeamAvatar from "@/components/TeamAvatar";
 
 interface SwissRoundsViewProps {
@@ -92,9 +96,19 @@ export default function SwissRoundsView({
   }, [swissMatches, selectedRound]);
 
   const regularMatches = useMemo(
-    () => roundMatches.filter((m) => !m.isBye),
+    () =>
+      roundMatches
+        .filter((m) => !m.isBye)
+        .sort((a, b) => {
+          if (!a.scheduledTime && !b.scheduledTime) return 0;
+          if (!a.scheduledTime) return 1;
+          if (!b.scheduledTime) return -1;
+          return a.scheduledTime.localeCompare(b.scheduledTime);
+        }),
     [roundMatches]
   );
+
+  const selectedRoundDay = getSwissRoundDay(selectedRound);
 
   const byeMatches = useMemo(
     () => roundMatches.filter((m) => m.isBye),
@@ -139,10 +153,20 @@ export default function SwissRoundsView({
             <h2 className="text-base font-bold text-slate-100 sm:text-lg">
               Enfrentamientos — Fase Suiza
             </h2>
-            <p className="text-xs text-slate-400">
-              Ronda {selectedRound} de {tournament.totalRounds} ·{" "}
-              {completedCount}/{roundMatches.length} partidas completadas
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+              <span>
+                Ronda {selectedRound} de {tournament.totalRounds}
+              </span>
+              {selectedRoundDay && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-200">
+                  <CalendarDays className="h-3 w-3 text-sky-300" />
+                  {selectedRoundDay}
+                </span>
+              )}
+              <span>
+                · {completedCount}/{roundMatches.length} partidas completadas
+              </span>
+            </div>
           </div>
 
           <div
@@ -161,6 +185,7 @@ export default function SwissRoundsView({
                 isGenerated &&
                 matchesInRound.length > 0 &&
                 matchesInRound.every((m) => m.status === "COMPLETED");
+              const roundDay = getSwissRoundDay(round);
 
               return (
                 <button
@@ -179,6 +204,19 @@ export default function SwissRoundsView({
                   }`}
                 >
                   <span>Ronda {round}</span>
+                  {roundDay && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                        isActive
+                          ? "bg-amber-400/20 text-amber-200"
+                          : isGenerated
+                            ? "bg-slate-800/90 text-sky-300"
+                            : "bg-slate-900/80 text-slate-600"
+                      }`}
+                    >
+                      {roundDay}
+                    </span>
+                  )}
                   {isRoundDone && (
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                   )}
@@ -206,6 +244,7 @@ export default function SwissRoundsView({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-sky-400/40 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-200">
                       BYE — Ronda {selectedRound}
+                      {selectedRoundDay ? ` · ${selectedRoundDay}` : ""}
                     </span>
                     <span className="text-xs font-semibold text-emerald-400">
                       +1 Victoria automática
@@ -251,7 +290,11 @@ export default function SwissRoundsView({
             Boolean(match.winnerId) &&
             match.winnerId === match.teamBId;
           const clock = formatClockMinutes(match.durationMinutes);
-          const scheduledLabel = formatMatchTime(match.scheduledTime);
+          const scheduledLabel = formatMatchSchedule(
+            "SWISS",
+            match.roundNumber,
+            match.scheduledTime
+          );
 
           return (
             <article

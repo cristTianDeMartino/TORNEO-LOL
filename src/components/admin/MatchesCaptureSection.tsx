@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Award,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Crown,
@@ -28,9 +29,12 @@ import {
 import {
   ALLOWED_TIME_SLOTS,
   MAX_MATCHES_PER_SLOT,
+  PLAYOFF_STAGE_DAYS,
   TIME_SLOT_LABELS,
   countMatchesInSlot,
   formatMatchTime,
+  getMatchDay,
+  getSwissRoundDay,
 } from "@/lib/schedule";
 import TeamAvatar from "@/components/TeamAvatar";
 
@@ -338,6 +342,7 @@ function SwissMatchCard({
   const isCompleted = match.status === "COMPLETED";
   const teamASelected = winnerId === match.teamAId;
   const teamBSelected = winnerId === match.teamBId;
+  const roundDay = getSwissRoundDay(match.roundNumber);
 
   return (
     <div
@@ -352,6 +357,12 @@ function SwissMatchCard({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Fase Suiza · Ronda {match.roundNumber}
           </span>
+          {roundDay && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-200">
+              <CalendarDays className="h-3 w-3 text-sky-300" />
+              {roundDay}
+            </span>
+          )}
           {isCompleted ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
               <CheckCircle2 className="h-3 w-3" />
@@ -671,6 +682,13 @@ function PlayoffMatchCard({
             )}
             {seriesLabel}
           </span>
+
+          {getMatchDay(match.stage, match.roundNumber) && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-200">
+              <CalendarDays className="h-3 w-3 text-sky-300" />
+              {getMatchDay(match.stage, match.roundNumber)}
+            </span>
+          )}
 
           {isCompleted ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
@@ -1034,9 +1052,15 @@ export default function MatchesCaptureSection({
           {/* Cuartos de Final Balanceados */}
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Cuartos de Final (Top 8 · Llaves Balanceadas)
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  Cuartos de Final (Top 8 · Llaves Balanceadas)
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-200">
+                  <CalendarDays className="h-3 w-3 text-sky-300" />
+                  {PLAYOFF_STAGE_DAYS.QUARTERFINAL}
+                </span>
+              </div>
               <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
                 #1 y #2 en llaves opuestas · Solo se cruzan en la Final
               </span>
@@ -1095,9 +1119,15 @@ export default function MatchesCaptureSection({
 
           {/* Semifinales */}
           <div>
-            <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
-              Semifinales
-            </h3>
+            <div className="mb-2.5 flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Semifinales
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-200">
+                <CalendarDays className="h-3 w-3 text-sky-300" />
+                {PLAYOFF_STAGE_DAYS.SEMIFINAL}
+              </span>
+            </div>
             <div className="space-y-3">
               {semifinals.map((match) => (
                 <PlayoffMatchCard
@@ -1114,9 +1144,15 @@ export default function MatchesCaptureSection({
 
           {/* Gran Final */}
           <div>
-            <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-amber-400">
-              Gran Final
-            </h3>
+            <div className="mb-2.5 flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                Gran Final
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                <CalendarDays className="h-3 w-3 text-amber-300" />
+                {PLAYOFF_STAGE_DAYS.FINAL}
+              </span>
+            </div>
             <div className="space-y-3">
               {grandFinal.map((match) => (
                 <PlayoffMatchCard
@@ -1142,6 +1178,7 @@ export default function MatchesCaptureSection({
                 roundMatches.length > 0 &&
                 roundMatches.every((m) => m.status === "COMPLETED");
               const isSelected = selectedRound === roundNum;
+              const roundDay = getSwissRoundDay(roundNum);
 
               return (
                 <button
@@ -1155,6 +1192,17 @@ export default function MatchesCaptureSection({
                   }`}
                 >
                   <span>Ronda {roundNum}</span>
+                  {roundDay && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                        isSelected
+                          ? "bg-amber-400/20 text-amber-100"
+                          : "bg-slate-800 text-sky-300"
+                      }`}
+                    >
+                      {roundDay}
+                    </span>
+                  )}
                   {allDone ? (
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
@@ -1175,7 +1223,11 @@ export default function MatchesCaptureSection({
               <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800/80 bg-slate-900/40 px-3 py-2">
                 <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   <Clock className="h-3 w-3 text-sky-400" />
-                  Horarios R{selectedRound} (máx. {MAX_MATCHES_PER_SLOT}/hora):
+                  Horarios R{selectedRound}
+                  {getSwissRoundDay(selectedRound)
+                    ? ` · ${getSwissRoundDay(selectedRound)}`
+                    : ""}{" "}
+                  (máx. {MAX_MATCHES_PER_SLOT}/hora):
                 </span>
                 {ALLOWED_TIME_SLOTS.map((slot) => {
                   const count = countMatchesInSlot(selectedRoundMatches, slot);

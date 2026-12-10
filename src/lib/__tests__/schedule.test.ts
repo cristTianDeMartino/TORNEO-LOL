@@ -5,8 +5,12 @@ import {
   assignDefaultTimesToPairings,
   canAssignSlot,
   countMatchesInSlot,
+  formatMatchSchedule,
   formatMatchTime,
   getDefaultPlayoffTime,
+  getMatchDay,
+  getPlayoffStageDay,
+  getSwissRoundDay,
   isValidTimeSlot,
 } from "@/lib/schedule";
 import type { SwissPairing } from "@/types/tournament";
@@ -176,6 +180,40 @@ describe("schedule helpers", () => {
       // Limpiar horario siempre permitido; horario inválido siempre rechazado
       expect(canAssignSlot(roundMatches, null, "m4")).toBe(true);
       expect(canAssignSlot(roundMatches, "18:00", "m4")).toBe(false);
+    });
+  });
+
+  describe("días por ronda y playoffs", () => {
+    it("asigna Viernes..Lunes a Rondas 1..4 de Fase Suiza y continúa el ciclo", () => {
+      expect(getSwissRoundDay(1)).toBe("Viernes");
+      expect(getSwissRoundDay(2)).toBe("Sábado");
+      expect(getSwissRoundDay(3)).toBe("Domingo");
+      expect(getSwissRoundDay(4)).toBe("Lunes");
+      expect(getSwissRoundDay(5)).toBe("Martes");
+      expect(getSwissRoundDay(0)).toBeNull();
+    });
+
+    it("asigna Martes a Cuartos, Miércoles a Semifinales y Jueves a Gran Final", () => {
+      expect(getPlayoffStageDay("QUARTERFINAL")).toBe("Martes");
+      expect(getPlayoffStageDay("SEMIFINAL")).toBe("Miércoles");
+      expect(getPlayoffStageDay("FINAL")).toBe("Jueves");
+      expect(getPlayoffStageDay("SWISS")).toBeNull();
+
+      expect(getMatchDay("SWISS", 1)).toBe("Viernes");
+      expect(getMatchDay("SWISS", 4)).toBe("Lunes");
+      expect(getMatchDay("QUARTERFINAL", 1)).toBe("Martes");
+      expect(getMatchDay("SEMIFINAL", 2)).toBe("Miércoles");
+      expect(getMatchDay("FINAL", 3)).toBe("Jueves");
+    });
+
+    it("formatea día y horario combinados para Fase Suiza y Playoffs", () => {
+      expect(formatMatchSchedule("SWISS", 1, "19:00")).toBe("Viernes · 7:00 PM");
+      expect(formatMatchSchedule("SWISS", 2, "20:00")).toBe("Sábado · 8:00 PM");
+      expect(formatMatchSchedule("SWISS", 3, "21:00")).toBe("Domingo · 9:00 PM");
+      expect(formatMatchSchedule("SWISS", 4, null)).toBe("Lunes · Sin horario");
+      expect(formatMatchSchedule("QUARTERFINAL", 1, "19:00")).toBe("Martes · 7:00 PM");
+      expect(formatMatchSchedule("SEMIFINAL", 2, "20:00")).toBe("Miércoles · 8:00 PM");
+      expect(formatMatchSchedule("FINAL", 3, "20:00")).toBe("Jueves · 8:00 PM");
     });
   });
 });

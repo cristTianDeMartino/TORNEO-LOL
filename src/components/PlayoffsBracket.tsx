@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  CalendarDays,
   Clock,
   Crown,
   GitBranch,
@@ -10,10 +11,15 @@ import {
 } from "lucide-react";
 import type {
   MatchDTO,
+  PlayoffStage,
   StandingRow,
   TournamentDTO,
 } from "@/types/tournament";
-import { formatMatchTime } from "@/lib/schedule";
+import {
+  PLAYOFF_STAGE_DAYS,
+  formatMatchSchedule,
+  getDefaultPlayoffTime,
+} from "@/lib/schedule";
 import TeamAvatar from "@/components/TeamAvatar";
 
 interface PlayoffsBracketProps {
@@ -146,6 +152,7 @@ function BracketTeamSlot({
 
 interface BracketMatchCardProps {
   title: string;
+  stage: PlayoffStage;
   match?: MatchDTO;
   seeds: Record<string, number>;
   fallbackSeedA?: number;
@@ -155,6 +162,7 @@ interface BracketMatchCardProps {
 
 function BracketMatchCard({
   title,
+  stage,
   match,
   seeds,
   fallbackSeedA,
@@ -180,7 +188,11 @@ function BracketMatchCard({
       : (fallbackSeedB ?? null);
 
   const durationText = formatMinutes(match?.durationMinutes ?? null);
-  const scheduledLabel = formatMatchTime(match?.scheduledTime);
+  const scheduledLabel = formatMatchSchedule(
+    stage,
+    match?.roundNumber ?? 1,
+    match?.scheduledTime
+  );
 
   return (
     <div
@@ -275,7 +287,21 @@ export default function PlayoffsBracket({
             {tournament.totalRounds} de la Fase Suiza tomando al Top 8 de la
             tabla.
           </p>
-          <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 font-semibold text-sky-200">
+              <CalendarDays className="h-3.5 w-3.5 text-sky-300" />
+              Cuartos: {PLAYOFF_STAGE_DAYS.QUARTERFINAL}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 font-semibold text-sky-200">
+              <CalendarDays className="h-3.5 w-3.5 text-sky-300" />
+              Semifinales: {PLAYOFF_STAGE_DAYS.SEMIFINAL}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-semibold text-amber-200">
+              <CalendarDays className="h-3.5 w-3.5 text-amber-300" />
+              Gran Final: {PLAYOFF_STAGE_DAYS.FINAL}
+            </span>
+          </div>
+          <div className="mt-3 inline-flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
             <span className="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 font-mono">
               #1 vs #8
             </span>
@@ -310,13 +336,24 @@ export default function PlayoffsBracket({
               {QUARTERFINAL_BLUEPRINT.map(({ position, label, seedA, seedB }) => {
                 const rowA = orderedStandings[seedA - 1];
                 const rowB = orderedStandings[seedB - 1];
+                const projectedSchedule = formatMatchSchedule(
+                  "QUARTERFINAL",
+                  1,
+                  getDefaultPlayoffTime("QUARTERFINAL", position)
+                );
                 return (
                   <div
                     key={position}
                     className="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/50"
                   >
-                    <div className="border-b border-slate-800/80 bg-slate-900/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Cuartos {position} · {label}
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>
+                        Cuartos {position} · {label}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono normal-case text-sky-300">
+                        <CalendarClock className="h-2.5 w-2.5" />
+                        {projectedSchedule}
+                      </span>
                     </div>
                     <div className="divide-y divide-slate-800/70">
                       <div className="flex items-center gap-2 px-3 py-2 text-xs">
@@ -409,7 +446,7 @@ export default function PlayoffsBracket({
               Llaves de Playoffs — Top 8
             </h2>
             <p className="text-xs text-slate-400">
-              Eliminación directa balanceada · #1 y #2 en llaves opuestas (#1v#8 + #4v#5 vs #2v#7 + #3v#6)
+              Eliminación directa balanceada · Cuartos ({PLAYOFF_STAGE_DAYS.QUARTERFINAL}) · Semifinales ({PLAYOFF_STAGE_DAYS.SEMIFINAL}) · Gran Final ({PLAYOFF_STAGE_DAYS.FINAL})
             </p>
           </div>
         </div>
@@ -427,18 +464,27 @@ export default function PlayoffsBracket({
           {/* Títulos de columnas */}
           <div className="mb-5 grid grid-cols-[1fr_40px_1fr_40px_1fr_32px_230px] items-center text-center text-[11px] font-bold uppercase tracking-widest text-slate-400">
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 py-1.5">
-              Cuartos de Final
+              <div>Cuartos de Final</div>
+              <div className="mt-0.5 text-[10px] font-semibold tracking-wider text-sky-300">
+                {PLAYOFF_STAGE_DAYS.QUARTERFINAL}
+              </div>
             </div>
             <div />
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 py-1.5">
-              Semifinales
+              <div>Semifinales</div>
+              <div className="mt-0.5 text-[10px] font-semibold tracking-wider text-sky-300">
+                {PLAYOFF_STAGE_DAYS.SEMIFINAL}
+              </div>
             </div>
             <div />
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 py-1.5 text-amber-300">
-              Gran Final
+              <div>Gran Final</div>
+              <div className="mt-0.5 text-[10px] font-semibold tracking-wider text-amber-200/90">
+                {PLAYOFF_STAGE_DAYS.FINAL}
+              </div>
             </div>
             <div />
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/15 py-1.5 text-amber-200">
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/15 py-2.5 text-amber-200">
               Campeón
             </div>
           </div>
@@ -450,6 +496,7 @@ export default function PlayoffsBracket({
               <div className="grid grid-rows-2 items-center gap-4">
                 <BracketMatchCard
                   title="Cuartos 1 · #1 vs #8"
+                  stage="QUARTERFINAL"
                   match={qf1}
                   seeds={seeds}
                   fallbackSeedA={1}
@@ -457,6 +504,7 @@ export default function PlayoffsBracket({
                 />
                 <BracketMatchCard
                   title="Cuartos 2 · #4 vs #5"
+                  stage="QUARTERFINAL"
                   match={qf2}
                   seeds={seeds}
                   fallbackSeedA={4}
@@ -466,6 +514,7 @@ export default function PlayoffsBracket({
               <div className="grid grid-rows-2 items-center gap-4">
                 <BracketMatchCard
                   title="Cuartos 3 · #2 vs #7"
+                  stage="QUARTERFINAL"
                   match={qf3}
                   seeds={seeds}
                   fallbackSeedA={2}
@@ -473,6 +522,7 @@ export default function PlayoffsBracket({
                 />
                 <BracketMatchCard
                   title="Cuartos 4 · #3 vs #6"
+                  stage="QUARTERFINAL"
                   match={qf4}
                   seeds={seeds}
                   fallbackSeedA={3}
@@ -497,6 +547,7 @@ export default function PlayoffsBracket({
                 <div className="w-full">
                   <BracketMatchCard
                     title="Semifinal 1"
+                    stage="SEMIFINAL"
                     match={sf1}
                     seeds={seeds}
                   />
@@ -506,6 +557,7 @@ export default function PlayoffsBracket({
                 <div className="w-full">
                   <BracketMatchCard
                     title="Semifinal 2"
+                    stage="SEMIFINAL"
                     match={sf2}
                     seeds={seeds}
                   />
@@ -524,6 +576,7 @@ export default function PlayoffsBracket({
               <div className="w-full">
                 <BracketMatchCard
                   title="Gran Final"
+                  stage="FINAL"
                   match={grandFinal}
                   seeds={seeds}
                   isGrandFinal
@@ -629,12 +682,19 @@ export default function PlayoffsBracket({
 
         {/* Cuartos de Final */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Cuartos de Final
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Cuartos de Final
+            </h3>
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+              <CalendarDays className="h-3 w-3 text-sky-300" />
+              {PLAYOFF_STAGE_DAYS.QUARTERFINAL}
+            </span>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <BracketMatchCard
               title="Cuartos 1 · #1 vs #8"
+              stage="QUARTERFINAL"
               match={qf1}
               seeds={seeds}
               fallbackSeedA={1}
@@ -642,6 +702,7 @@ export default function PlayoffsBracket({
             />
             <BracketMatchCard
               title="Cuartos 2 · #4 vs #5"
+              stage="QUARTERFINAL"
               match={qf2}
               seeds={seeds}
               fallbackSeedA={4}
@@ -649,6 +710,7 @@ export default function PlayoffsBracket({
             />
             <BracketMatchCard
               title="Cuartos 3 · #2 vs #7"
+              stage="QUARTERFINAL"
               match={qf3}
               seeds={seeds}
               fallbackSeedA={2}
@@ -656,6 +718,7 @@ export default function PlayoffsBracket({
             />
             <BracketMatchCard
               title="Cuartos 4 · #3 vs #6"
+              stage="QUARTERFINAL"
               match={qf4}
               seeds={seeds}
               fallbackSeedA={3}
@@ -666,17 +729,25 @@ export default function PlayoffsBracket({
 
         {/* Semifinales */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Semifinales
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Semifinales
+            </h3>
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+              <CalendarDays className="h-3 w-3 text-sky-300" />
+              {PLAYOFF_STAGE_DAYS.SEMIFINAL}
+            </span>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <BracketMatchCard
               title="Semifinal 1 (Ganador C1 vs C2)"
+              stage="SEMIFINAL"
               match={sf1}
               seeds={seeds}
             />
             <BracketMatchCard
               title="Semifinal 2 (Ganador C3 vs C4)"
+              stage="SEMIFINAL"
               match={sf2}
               seeds={seeds}
             />
@@ -685,11 +756,18 @@ export default function PlayoffsBracket({
 
         {/* Gran Final */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-amber-300">
-            Gran Final
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-amber-300">
+              Gran Final
+            </h3>
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+              <CalendarDays className="h-3 w-3 text-amber-300" />
+              {PLAYOFF_STAGE_DAYS.FINAL}
+            </span>
+          </div>
           <BracketMatchCard
             title="Gran Final"
+            stage="FINAL"
             match={grandFinal}
             seeds={seeds}
             isGrandFinal

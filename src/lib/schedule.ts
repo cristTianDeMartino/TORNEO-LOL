@@ -1,4 +1,4 @@
-import type { MatchStage, SwissPairing } from "@/types/tournament";
+import type { MatchStage, PlayoffStage, SwissPairing } from "@/types/tournament";
 
 export const ALLOWED_TIME_SLOTS = [
   "19:00",
@@ -19,6 +19,82 @@ export const TIME_SLOT_LABELS: Readonly<Record<MatchTimeSlot, string>> = {
   "22:00": "10:00 PM",
   "23:00": "11:00 PM",
 };
+
+/**
+ * Días de juego del calendario del torneo iniciando el Viernes (Ronda 1):
+ *  - Fase Suiza: Ronda 1 -> Viernes, Ronda 2 -> Sábado, Ronda 3 -> Domingo, Ronda 4 -> Lunes
+ *    (si hubiera rondas adicionales, continúa el ciclo semanal).
+ *  - Playoffs: Cuartos -> Martes, Semifinales -> Miércoles, Gran Final -> Jueves.
+ */
+export const TOURNAMENT_WEEKDAYS = [
+  "Viernes",
+  "Sábado",
+  "Domingo",
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+] as const;
+
+export type TournamentWeekday = (typeof TOURNAMENT_WEEKDAYS)[number];
+
+export const PLAYOFF_STAGE_DAYS: Readonly<Record<PlayoffStage, TournamentWeekday>> = {
+  QUARTERFINAL: "Martes",
+  SEMIFINAL: "Miércoles",
+  FINAL: "Jueves",
+};
+
+/**
+ * Devuelve el día de la semana asignado a una ronda de Fase Suiza (1 -> Viernes, 2 -> Sábado, ...).
+ */
+export function getSwissRoundDay(roundNumber: number): TournamentWeekday | null {
+  if (!Number.isInteger(roundNumber) || roundNumber < 1) {
+    return null;
+  }
+  return TOURNAMENT_WEEKDAYS[(roundNumber - 1) % TOURNAMENT_WEEKDAYS.length];
+}
+
+/**
+ * Devuelve el día de la semana asignado a una etapa de Playoffs:
+ *  - QUARTERFINAL -> Martes
+ *  - SEMIFINAL    -> Miércoles
+ *  - FINAL        -> Jueves
+ */
+export function getPlayoffStageDay(stage: MatchStage): TournamentWeekday | null {
+  if (stage === "SWISS") {
+    return null;
+  }
+  return PLAYOFF_STAGE_DAYS[stage] ?? null;
+}
+
+/**
+ * Devuelve el día de la semana de cualquier partida según su etapa y número de ronda.
+ */
+export function getMatchDay(
+  stage: MatchStage,
+  roundNumber: number
+): TournamentWeekday | null {
+  if (stage === "SWISS") {
+    return getSwissRoundDay(roundNumber);
+  }
+  return getPlayoffStageDay(stage);
+}
+
+/**
+ * Formatea día + horario de una partida (ej. "Viernes · 7:00 PM" o "Martes · 8:00 PM").
+ */
+export function formatMatchSchedule(
+  stage: MatchStage,
+  roundNumber: number,
+  slot: string | null | undefined
+): string {
+  const day = getMatchDay(stage, roundNumber);
+  const timeLabel = formatMatchTime(slot);
+  if (!day) {
+    return timeLabel;
+  }
+  return `${day} · ${timeLabel}`;
+}
 
 /**
  * Secuencia por defecto de horarios para una ronda de Fase Suiza:
