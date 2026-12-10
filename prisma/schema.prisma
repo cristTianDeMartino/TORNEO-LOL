@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Tournament {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  totalRounds  Int      @default(5)
+  currentRound Int      @default(0)
+  status       String   @default("DRAFT") // DRAFT | SWISS | PLAYOFFS | FINISHED
+  teams        Team[]
+  matches      Match[]
+  createdAt    DateTime @default(now())
+}
+
+model Team {
+  id           String      @id @default(cuid())
+  tournamentId String
+  tournament   Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  tag          String?
+  logoUrl      String?
+  hadBye       Boolean     @default(false)
+  avatar       TeamAvatar?
+  matchesAsA   Match[]     @relation("TeamA")
+  matchesAsB   Match[]     @relation("TeamB")
+  wins         Match[]     @relation("Winner")
+
+  @@index([tournamentId])
+}
+
+model TeamAvatar {
+  id        String   @id @default(cuid())
+  teamId    String   @unique
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  mimeType  String
+  data      Bytes
+  updatedAt DateTime @updatedAt
+}
+
+model Match {
+  id              String     @id @default(cuid())
+  tournamentId    String
+  tournament      Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  stage           String     // SWISS | QUARTERFINAL | SEMIFINAL | FINAL
+  roundNumber     Int        // 1..5 para Suizo; 1=Cuartos, 2=Semis, 3=Final
+  bracketPosition Int?       // 1..4 en Cuartos, 1..2 en Semis, 1 en Final
+  teamAId         String?
+  teamA           Team?      @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
+  teamBId         String?    // Null si es BYE
+  teamB           Team?      @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
+  isBye           Boolean    @default(false)
+  winnerId        String?
+  winner          Team?      @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  scoreA          Int?       // Útil para Bo3/Bo5 en Playoffs
+  scoreB          Int?
+  durationMinutes Float?     // Duración en minutos (null si isBye = true)
+  scheduledTime   String?    // Horario asignado: "19:00" .. "23:00" (7:00 PM a 11:00 PM)
+  status          String     @default("PENDING") // PENDING | COMPLETED
+
+  @@index([tournamentId])
+  @@index([tournamentId, stage, roundNumber])
+}
