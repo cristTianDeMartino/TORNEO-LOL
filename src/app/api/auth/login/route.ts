@@ -25,19 +25,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const email =
-      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const username =
+      typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!email || !password) {
+    if (!username || !password) {
       return NextResponse.json<ApiErrorResponse>(
-        { error: "Correo electrónico y contraseña requeridos" },
+        { error: "Nombre de usuario y contraseña requeridos" },
         { status: 400 }
       );
     }
 
-    const admin = await prisma.admin.findUnique({
-      where: { email },
+    const admin = await prisma.admin.findFirst({
+      where: {
+        username: {
+          equals: username,
+          mode: "insensitive",
+        },
+      },
     });
 
     if (!admin) {
@@ -57,15 +62,13 @@ export async function POST(request: Request) {
 
     const token = await signAdminToken({
       sub: admin.id,
-      email: admin.email,
-      name: admin.name,
+      username: admin.username,
       role: "ADMIN",
     });
 
     const adminDto: AdminDTO = {
       id: admin.id,
-      name: admin.name,
-      email: admin.email,
+      username: admin.username,
       createdAt: admin.createdAt.toISOString(),
     };
 

@@ -34,8 +34,7 @@ export async function signAdminToken(
   const secretKey = getJwtSecretKey();
 
   return new SignJWT({
-    email: payload.email,
-    name: payload.name,
+    username: payload.username,
     role: payload.role,
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -66,10 +65,8 @@ export async function verifyAdminToken(
     if (
       typeof payload.sub !== "string" ||
       payload.sub.length === 0 ||
-      typeof payload.email !== "string" ||
-      payload.email.length === 0 ||
-      typeof payload.name !== "string" ||
-      payload.name.length === 0 ||
+      typeof payload.username !== "string" ||
+      payload.username.length === 0 ||
       payload.role !== "ADMIN"
     ) {
       return null;
@@ -77,8 +74,7 @@ export async function verifyAdminToken(
 
     return {
       sub: payload.sub,
-      email: payload.email,
-      name: payload.name,
+      username: payload.username,
       role: "ADMIN",
     };
   } catch {

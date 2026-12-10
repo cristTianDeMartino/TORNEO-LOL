@@ -4,28 +4,23 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.SEED_ADMIN_EMAIL || "admin@torneolol.local")
-    .trim()
-    .toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || "ChangeMe123!";
-  const name = (process.env.SEED_ADMIN_NAME || "Admin Principal").trim();
+  const username = (process.env.SEED_ADMIN_USERNAME || "ADMIN001").trim();
+  const password = process.env.SEED_ADMIN_PASSWORD || "admin111";
 
   const passwordHash = await bcrypt.hash(password, 10);
 
   const admin = await prisma.admin.upsert({
-    where: { email },
+    where: { username },
     update: {
-      name,
       passwordHash,
     },
     create: {
-      name,
-      email,
+      username,
       passwordHash,
     },
   });
 
-  console.log(`Seed completado: Admin listo -> ${admin.name} <${admin.email}> (id: ${admin.id})`);
+  console.log(`Seed completado: Admin listo -> ${admin.username} (id: ${admin.id})`);
 }
 
 main()

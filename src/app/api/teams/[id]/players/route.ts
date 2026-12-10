@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCurrentAdminSession } from "@/lib/auth";
+import { verifyOpggProfile } from "@/lib/opgg";
 import { serializePlayer } from "@/lib/tournamentData";
 import type {
   ApiErrorResponse,
@@ -185,15 +186,23 @@ export async function PUT(request: Request, context: RouteContext) {
       });
     }
 
+    const enriched = await Promise.all(
+      normalized.map(async (p) => ({
+        ...p,
+        opggUrl: await verifyOpggProfile(p.nickname, p.riotTag),
+      }))
+    );
+
     const saved = await prisma.$transaction(async (tx) => {
       await tx.player.deleteMany({ where: { teamId: team.id } });
-      if (normalized.length > 0) {
+      if (enriched.length > 0) {
         await tx.player.createMany({
-          data: normalized.map((p) => ({
+          data: enriched.map((p) => ({
             teamId: team.id,
             nickname: p.nickname,
             riotTag: p.riotTag,
             role: p.role,
+            opggUrl: p.opggUrl,
             sortOrder: p.sortOrder,
           })),
         });

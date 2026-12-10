@@ -29,15 +29,13 @@ export type MatchStatus = "PENDING" | "COMPLETED";
 
 export interface AdminDTO {
   id: string;
-  name: string;
-  email: string;
+  username: string;
   createdAt: string;
 }
 
 export interface AdminSessionPayload {
   sub: string; // Admin ID
-  email: string;
-  name: string;
+  username: string;
   role: "ADMIN";
 }
 
@@ -47,6 +45,7 @@ export interface PlayerDTO {
   nickname: string;
   riotTag: string;
   role: string | null;
+  opggUrl: string | null;
   sortOrder: number;
 }
 
@@ -200,7 +199,7 @@ export interface ApiErrorResponse {
 // --- Auth & Admin Users ---
 
 export interface LoginRequest {
-  email: string;
+  username: string;
   password: string;
 }
 
@@ -209,8 +208,7 @@ export interface LoginResponse {
 }
 
 export interface CreateAdminRequest {
-  name: string;
-  email: string;
+  username: string;
   password: string;
 }
 

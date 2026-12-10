@@ -10,8 +10,7 @@ datasource db {
 
 model Admin {
   id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
+  username     String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
 }
@@ -51,7 +50,8 @@ model Player {
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   nickname  String   // Nombre de invocador (sin #)
   riotTag   String   // Tag de Riot ID (sin #, se muestra como nickname#riotTag)
-  role      String?  // Opcional: TOP | JUNGLE | MID | ADC | SUPPORT | SUB
+  role      String?  // Opcional: CAP | TOP | JUNGLE | MID | ADC | SUPPORT | SUB
+  opggUrl   String?  // URL verificada de OP.GG si el perfil existe y coincide
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
 

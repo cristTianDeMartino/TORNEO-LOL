@@ -10,8 +10,8 @@ import type {
   CreateAdminResponse,
 } from "@/types/tournament";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
+const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,40}$/;
+const MIN_PASSWORD_LENGTH = 6;
 
 export async function GET() {
   try {
@@ -26,8 +26,7 @@ export async function GET() {
     const records = await prisma.admin.findMany({
       select: {
         id: true,
-        name: true,
-        email: true,
+        username: true,
         createdAt: true,
       },
       orderBy: { createdAt: "desc" },
@@ -35,8 +34,7 @@ export async function GET() {
 
     const admins: AdminDTO[] = records.map((record) => ({
       id: record.id,
-      name: record.name,
-      email: record.email,
+      username: record.username,
       createdAt: record.createdAt.toISOString(),
     }));
 
@@ -70,21 +68,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    const email =
-      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const username =
+      typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (name.length < 2) {
+    if (!USERNAME_REGEX.test(username)) {
       return NextResponse.json<ApiErrorResponse>(
-        { error: "El nombre debe tener al menos 2 caracteres" },
-        { status: 400 }
-      );
-    }
-
-    if (!EMAIL_REGEX.test(email)) {
-      return NextResponse.json<ApiErrorResponse>(
-        { error: "Ingresa un correo electrónico válido" },
+        {
+          error:
+            "El nombre de usuario debe tener entre 3 y 40 caracteres (solo letras, números, puntos, guiones o guion bajo)",
+        },
         { status: 400 }
       );
     }
@@ -98,14 +91,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingAdmin = await prisma.admin.findUnique({
-      where: { email },
+    const existingAdmin = await prisma.admin.findFirst({
+      where: {
+        username: {
+          equals: username,
+          mode: "insensitive",
+        },
+      },
       select: { id: true },
     });
 
     if (existingAdmin) {
       return NextResponse.json<ApiErrorResponse>(
-        { error: "Ya existe un administrador registrado con ese correo" },
+        { error: "Ya existe un administrador registrado con ese usuario" },
         { status: 409 }
       );
     }
@@ -114,22 +112,19 @@ export async function POST(request: Request) {
 
     const created = await prisma.admin.create({
       data: {
-        name,
-        email,
+        username,
         passwordHash,
       },
       select: {
         id: true,
-        name: true,
-        email: true,
+        username: true,
         createdAt: true,
       },
     });
 
     const adminDto: AdminDTO = {
       id: created.id,
-      name: created.name,
-      email: created.email,
+      username: created.username,
       createdAt: created.createdAt.toISOString(),
     };
 
@@ -143,7 +138,7 @@ export async function POST(request: Request) {
       error.code === "P2002"
     ) {
       return NextResponse.json<ApiErrorResponse>(
-        { error: "Ya existe un administrador registrado con ese correo" },
+        { error: "Ya existe un administrador registrado con ese usuario" },
         { status: 409 }
       );
     }

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Check,
   Copy,
+  ExternalLink,
   Search,
   Shield,
   Trophy,
@@ -258,7 +259,7 @@ export default function TeamsRosterView({
                   <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <span>Alineación (Riot ID)</span>
                     <span className="font-mono text-[10px] font-normal normal-case text-slate-500">
-                      Clic para copiar #
+                      Clic en nick → OP.GG
                     </span>
                   </div>
 
@@ -283,28 +284,52 @@ export default function TeamsRosterView({
                         const cleanTag = player.riotTag
                           .replace(/^#+/, "")
                           .trim();
+                        const hasVerifiedOpgg = Boolean(player.opggUrl);
 
                         return (
-                          <li key={player.id}>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleCopyRiotId(player.id, fullRiotId)
-                              }
-                              title={`Copiar ${fullRiotId}`}
-                              className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 text-left transition hover:border-amber-500/40 hover:bg-slate-900"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span
-                                  className={`inline-flex h-6 min-w-[2.1rem] shrink-0 items-center justify-center rounded-md border px-1.5 font-mono text-[10px] font-bold uppercase ${
-                                    player.role === "CAP"
-                                      ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
-                                      : "border-slate-700/80 bg-slate-950 text-slate-400"
-                                  }`}
+                          <li
+                            key={player.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 transition hover:border-slate-700/90 hover:bg-slate-900"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                              <span
+                                className={`inline-flex h-6 min-w-[2.1rem] shrink-0 items-center justify-center rounded-md border px-1.5 font-mono text-[10px] font-bold uppercase ${
+                                  player.role === "CAP"
+                                    ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
+                                    : "border-slate-700/80 bg-slate-950 text-slate-400"
+                                }`}
+                              >
+                                {player.role ?? `P${index + 1}`}
+                              </span>
+
+                              {hasVerifiedOpgg && player.opggUrl ? (
+                                <a
+                                  href={player.opggUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={`Abrir perfil de ${fullRiotId} en OP.GG`}
+                                  className="group/link flex min-w-0 flex-1 items-center gap-1.5 text-sm transition"
                                 >
-                                  {player.role ?? `P${index + 1}`}
-                                </span>
-                                <span className="truncate text-sm">
+                                  <span className="truncate">
+                                    <span className="font-bold text-slate-100 underline-offset-2 group-hover/link:text-sky-300 group-hover/link:underline">
+                                      {player.nickname}
+                                    </span>
+                                    {cleanTag && (
+                                      <span className="ml-0.5 font-mono text-xs font-semibold text-amber-300/90 group-hover/link:text-sky-300">
+                                        #{cleanTag}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-300 opacity-80 transition group-hover/link:border-sky-400/60 group-hover/link:bg-sky-500/20 group-hover/link:opacity-100">
+                                    OP.GG
+                                    <ExternalLink className="h-2.5 w-2.5" />
+                                  </span>
+                                </a>
+                              ) : (
+                                <span
+                                  title="Perfil no enlazado en OP.GG"
+                                  className="min-w-0 flex-1 truncate text-sm"
+                                >
                                   <span className="font-bold text-slate-100">
                                     {player.nickname}
                                   </span>
@@ -314,20 +339,28 @@ export default function TeamsRosterView({
                                     </span>
                                   )}
                                 </span>
-                              </div>
+                              )}
+                            </div>
 
-                              <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-slate-500">
-                                {isCopied ? (
-                                  <>
-                                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                                    <span className="font-semibold text-emerald-300">
-                                      Copiado
-                                    </span>
-                                  </>
-                                ) : (
-                                  <Copy className="h-3.5 w-3.5 transition group-hover:text-slate-300" />
-                                )}
-                              </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopyRiotId(player.id, fullRiotId)
+                              }
+                              title={`Copiar ${fullRiotId}`}
+                              aria-label={`Copiar ${fullRiotId}`}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-transparent px-1.5 py-1 text-[11px] text-slate-500 transition hover:border-slate-700 hover:bg-slate-800 hover:text-slate-200"
+                            >
+                              {isCopied ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <span className="font-semibold text-emerald-300">
+                                    Copiado
+                                  </span>
+                                </>
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
                             </button>
                           </li>
                         );

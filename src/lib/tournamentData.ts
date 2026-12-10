@@ -74,6 +74,7 @@ export function serializePlayer(player: Player): PlayerDTO {
     nickname: player.nickname,
     riotTag: player.riotTag,
     role: player.role ?? null,
+    opggUrl: player.opggUrl ?? null,
     sortOrder: player.sortOrder,
   };
 }

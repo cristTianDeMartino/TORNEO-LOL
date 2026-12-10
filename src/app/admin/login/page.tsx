@@ -10,9 +10,9 @@ import {
   EyeOff,
   Loader2,
   Lock,
-  Mail,
   ShieldCheck,
   Trophy,
+  User,
 } from "lucide-react";
 import type { ApiErrorResponse, LoginResponse } from "@/types/tournament";
 
@@ -33,7 +33,7 @@ function AdminLoginForm() {
   const searchParams = useSearchParams();
   const nextPath = getSafeNextPath(searchParams.get("next"));
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +43,9 @@ function AdminLoginForm() {
     event.preventDefault();
     setError(null);
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setError("Ingresa tu correo electrónico y contraseña.");
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password) {
+      setError("Ingresa tu nombre de usuario y contraseña.");
       return;
     }
 
@@ -54,7 +54,7 @@ function AdminLoginForm() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmedEmail, password }),
+        body: JSON.stringify({ username: trimmedUsername, password }),
       });
 
       const data = (await response.json()) as LoginResponse | ApiErrorResponse;
@@ -130,23 +130,23 @@ function AdminLoginForm() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
-                htmlFor="email"
+                htmlFor="username"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
               >
-                Correo electrónico
+                Nombre de usuario
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  id="username"
+                  name="username"
+                  type="text"
+                  autoComplete="username"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   disabled={isSubmitting}
-                  placeholder="admin@torneolol.local"
+                  placeholder="ADMIN001"
                   className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60"
                 />
               </div>

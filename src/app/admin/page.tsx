@@ -22,7 +22,7 @@ export default async function AdminPage() {
   return (
     <AdminDashboardClient
       initialTournaments={initialTournaments}
-      adminName={session.name}
+      adminName={session.username}
     />
   );
 }

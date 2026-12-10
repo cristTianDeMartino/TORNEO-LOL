@@ -13,7 +13,6 @@ import {
   Loader2,
   Lock,
   LogOut,
-  Mail,
   RefreshCw,
   Shield,
   Trophy,
@@ -49,8 +48,7 @@ export default function AdminUsersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -102,21 +100,15 @@ export default function AdminUsersPage() {
     setFormError(null);
     setFormSuccess(null);
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedUsername = username.trim();
 
-    if (trimmedName.length < 2) {
-      setFormError("El nombre debe tener al menos 2 caracteres.");
+    if (trimmedUsername.length < 3) {
+      setFormError("El nombre de usuario debe tener al menos 3 caracteres.");
       return;
     }
 
-    if (!trimmedEmail) {
-      setFormError("Ingresa un correo electrónico válido.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setFormError("La contraseña debe tener al menos 8 caracteres.");
+    if (password.length < 6) {
+      setFormError("La contraseña debe tener al menos 6 caracteres.");
       return;
     }
 
@@ -126,8 +118,7 @@ export default function AdminUsersPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
+          username: trimmedUsername,
           password,
         }),
       });
@@ -151,12 +142,11 @@ export default function AdminUsersPage() {
       }
 
       setAdmins((prev) => [data.admin, ...prev]);
-      setName("");
-      setEmail("");
+      setUsername("");
       setPassword("");
       setShowPassword(false);
       setFormSuccess(
-        `Cuenta creada correctamente para ${data.admin.name} (${data.admin.email}).`
+        `Cuenta creada correctamente para ${data.admin.username}.`
       );
     } catch {
       setFormError("Error de conexión al crear el administrador.");
@@ -264,47 +254,29 @@ export default function AdminUsersPage() {
               <form onSubmit={handleCreateAdmin} className="space-y-4">
                 <div>
                   <label
-                    htmlFor="admin-name"
+                    htmlFor="admin-username"
                     className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
                   >
-                    Nombre
+                    Nombre de usuario
                   </label>
                   <div className="relative">
                     <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                     <input
-                      id="admin-name"
+                      id="admin-username"
                       type="text"
                       required
-                      minLength={2}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      minLength={3}
+                      maxLength={40}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
                       disabled={isSubmitting}
-                      placeholder="Ej. Árbitro Principal"
+                      placeholder="Ej. ADMIN002"
                       className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="admin-email"
-                    className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
-                  >
-                    Correo electrónico
-                  </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                    <input
-                      id="admin-email"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      disabled={isSubmitting}
-                      placeholder="staff@torneolol.local"
-                      className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60"
-                    />
-                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Solo letras, números, puntos o guiones (sin correo).
+                  </p>
                 </div>
 
                 <div>
@@ -320,11 +292,11 @@ export default function AdminUsersPage() {
                       id="admin-password"
                       type={showPassword ? "text" : "password"}
                       required
-                      minLength={8}
+                      minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
-                      placeholder="Mínimo 8 caracteres"
+                      placeholder="Mínimo 6 caracteres"
                       className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2.5 pl-10 pr-11 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60"
                     />
                     <button
@@ -346,7 +318,7 @@ export default function AdminUsersPage() {
                     </button>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Mínimo 8 caracteres. Se almacena cifrada con bcrypt.
+                    Mínimo 6 caracteres. Se almacena cifrada con bcrypt.
                   </p>
                 </div>
 
@@ -431,8 +403,7 @@ export default function AdminUsersPage() {
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-800/80 bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        <th className="px-6 py-3">Administrador</th>
-                        <th className="px-6 py-3">Correo</th>
+                        <th className="px-6 py-3">Usuario Administrador</th>
                         <th className="px-6 py-3 text-right">Alta</th>
                       </tr>
                     </thead>
@@ -445,11 +416,11 @@ export default function AdminUsersPage() {
                           <td className="whitespace-nowrap px-6 py-3.5">
                             <div className="flex items-center gap-2.5">
                               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-xs font-bold uppercase text-amber-300">
-                                {admin.name.slice(0, 2)}
+                                {admin.username.slice(0, 2)}
                               </div>
                               <div>
-                                <p className="font-semibold text-slate-100">
-                                  {admin.name}
+                                <p className="font-mono font-semibold text-slate-100">
+                                  {admin.username}
                                 </p>
                                 <span className="inline-flex items-center gap-1 text-[11px] text-amber-400/90">
                                   <Shield className="h-3 w-3" />
@@ -457,9 +428,6 @@ export default function AdminUsersPage() {
                                 </span>
                               </div>
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap px-6 py-3.5 text-slate-300">
-                            {admin.email}
                           </td>
                           <td className="whitespace-nowrap px-6 py-3.5 text-right text-xs text-slate-400">
                             <span className="inline-flex items-center justify-end gap-1.5">
